@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CodeSync — Real-Time Collaborative Coding Platform</title>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- CodeMirror (editor + syntax highlighting) -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css">
+
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ======================= AUTH SCREEN ======================= -->
+<section id="auth-screen" class="auth-screen">
+  <div class="auth-hero">
+    <div class="brand">
+      <span class="brand-mark">&lt;/&gt;</span>
+      <span class="brand-name">CodeSync</span>
+    </div>
+    <h1>Code together. In real time.</h1>
+    <p class="hero-copy">Ten-plus languages, one shared cursor. Spin up a room, share the code, watch each other's edits land keystroke by keystroke.</p>
+
+    <div class="terminal-signature" aria-hidden="true">
+      <div class="terminal-bar"><span></span><span></span><span></span></div>
+      <pre id="typing-demo" class="terminal-body"></pre>
+    </div>
+  </div>
+
+  <div class="auth-card-wrap">
+
+    <!-- Login card -->
+    <form id="login-form" class="auth-card">
+      <h2>Welcome back</h2>
+      <p class="auth-sub">Log in to pick up your streak where you left off.</p>
+      <label>Email
+        <input type="email" id="login-email" required placeholder="you@example.com" />
+      </label>
+      <label>Password
+        <input type="password" id="login-password" required placeholder="••••••••" />
+      </label>
+      <button type="submit" class="btn-primary">Log in</button>
+      <p class="auth-switch">New here? <a data-target="signup-form">Create an account</a></p>
+      <p class="form-msg" id="login-msg"></p>
+    </form>
+
+    <!-- Signup card -->
+    <form id="signup-form" class="auth-card hidden">
+      <h2>Create your account</h2>
+      <p class="auth-sub">Join CodeSync and start your first streak today.</p>
+      <label>Name
+        <input type="text" id="signup-name" required placeholder="Ada Lovelace" />
+      </label>
+      <label>Email
+        <input type="email" id="signup-email" required placeholder="you@example.com" />
+      </label>
+      <label>Password
+        <input type="password" id="signup-password" required minlength="6" placeholder="At least 6 characters" />
+      </label>
+      <button type="submit" class="btn-primary">Sign up</button>
+      <p class="auth-switch">Already have an account? <a data-target="login-form">Log in</a></p>
+      <p class="form-msg" id="signup-msg"></p>
+    </form>
+
+    <!-- Email verification card -->
+    <form id="verify-form" class="auth-card hidden">
+      <h2>Verify your email</h2>
+      <p class="auth-sub">We sent a 6-digit code to <strong id="verify-email-label"></strong>.</p>
+      <label>Verification code
+        <input type="text" id="verify-code" maxlength="6" required placeholder="000000" />
+      </label>
+      <button type="submit" class="btn-primary">Verify & continue</button>
+      <p class="auth-switch"><a id="resend-code">Resend code</a></p>
+      <p class="form-msg" id="verify-msg"></p>
+    </form>
+
+  </div>
+</section>
+
+<!-- ======================= WELCOME POPUP ======================= -->
+<div id="welcome-popup" class="popup-overlay hidden">
+  <div class="popup-card">
+    <div class="popup-icon">✓</div>
+    <h2 id="popup-title">Welcome back!</h2>
+    <p id="popup-subtitle"></p>
+    <button id="popup-close" class="btn-primary">Let's code</button>
+  </div>
+</div>
+
+<!-- ======================= DASHBOARD ======================= -->
+<section id="dashboard" class="dashboard hidden">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">&lt;/&gt;</span>
+      <span class="brand-name">CodeSync</span>
+    </div>
+
+    <div class="topbar-stats">
+      <div class="stat-pill" title="People online right now">
+        <span class="dot"></span>
+        <span id="active-users-count">0</span> online
+      </div>
+      <div class="stat-pill streak-pill" title="Daily coding streak">
+        🔥 <span id="streak-count">0</span> day streak
+      </div>
+      <div class="stat-pill" id="user-name-pill"></div>
+      <button id="logout-btn" class="btn-ghost">Log out</button>
+    </div>
+  </header>
+
+  <div class="workbench">
+
+    <!-- Language / workspace list -->
+    <aside class="workspace-list">
+      <h3>Workspaces</h3>
+      <ul id="language-list">
+        <li data-lang="javascript" class="active">JavaScript</li>
+        <li data-lang="python">Python</li>
+        <li data-lang="java">Java</li>
+        <li data-lang="c">C</li>
+        <li data-lang="cpp">C++</li>
+        <li data-lang="sql">SQL</li>
+        <li data-lang="html">HTML</li>
+        <li data-lang="css">CSS</li>
+        <li data-lang="react">React (JSX)</li>
+        <li data-lang="node">Node.js</li>
+      </ul>
+
+      <h3>Room</h3>
+      <div class="room-box">
+        <button id="create-room-btn" class="btn-secondary">Create room</button>
+        <div class="room-code-row hidden" id="room-code-row">
+          <input type="text" id="room-code-display" readonly />
+          <button id="copy-room-code" title="Copy room code">Copy</button>
+        </div>
+        <div class="join-row">
+          <input type="text" id="join-room-input" placeholder="Enter room code" maxlength="6" />
+          <button id="join-room-btn" class="btn-secondary">Join</button>
+        </div>
+        <p id="room-msg" class="form-msg"></p>
+        <p id="room-participants" class="participants"></p>
+      </div>
+    </aside>
+
+    <!-- Editor -->
+    <main class="editor-pane">
+      <div class="editor-toolbar">
+        <span id="current-lang-label">JavaScript</span>
+        <button id="run-btn" class="btn-primary">▶ Run</button>
+      </div>
+      <textarea id="code-editor"></textarea>
+    </main>
+
+    <!-- Output / preview -->
+    <aside class="output-pane">
+      <h3>Output</h3>
+      <pre id="output-box">Run your code to see the output here.</pre>
+      <iframe id="preview-frame" class="hidden" title="live preview"></iframe>
+
+      <h3>History</h3>
+      <ul id="history-list" class="history-list"></ul>
+    </aside>
+
+  </div>
+</section>
+
+<!-- Scripts -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/sql/sql.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/jsx/jsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/lint/lint.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/anyword-hint.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
+
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/rooms.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
